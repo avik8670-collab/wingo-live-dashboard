@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Wingo Auto Collector</title>
+</head>
+<body>
+  <h2>Wingo Result Collector (Auto)</h2>
+  <button onclick="downloadData()">📥 Download Data</button>
+  <p id="status">Starting...</p>
+  <pre id="log" style="font-family: monospace; white-space: pre-wrap;"></pre>
+
+  <script>
+    const maxCapacity = 2000;
+    const dataList = [];
+    const logDiv = document.getElementById("log");
+    const statusDiv = document.getElementById("status");
+    let lastIssueNumber = null;
+
+    function formatTime(date) {
+      let hours = date.getHours();
+      let minutes = date.getMinutes();
+      let seconds = date.getSeconds();
+      const ampm = hours >= 12 ? 'PM' : 'AM';
+      hours = hours % 12;
+      hours = hours ? hours : 12;
+      minutes = minutes < 10 ? '0'+minutes : minutes;
+      seconds = seconds < 10 ? '0'+seconds : seconds;
+      return `${hours}:${minutes}:${seconds} ${ampm}`;
+    }
+
+    async function fetchLatestResult() {
+      try {
+        const url = `https://draw.ar-lottery01.com/WinGo/WinGo_1M/GetHistoryIssuePage.json?pageNo=1&pageSize=1&ts=${Date.now()}`;
+        const res = await fetch(url);
+        const json = await res.json();
+        const latest = json.data.list[0];
+
+        if (!lastIssueNumber || latest.issueNumber !== lastIssueNumber) {
+          lastIssueNumber = latest.issueNumber;
+          dataList.unshift({
+            issue: latest.issueNumber,
+            number: latest.number,
+            premium: latest.premium,
+            time: formatTime(new Date())
+          });
+          if (dataList.length > maxCapacity) {
+            dataList.pop();
+          }
+          logDiv.innerText = `Total: ${dataList.length}
+
+` + dataList.map(d =>
+            `${d.issue} - ${d.number} - ${d.premium} - ${d.time}`
+          ).join('\n');
+          statusDiv.innerText = `✅ New Result: ${latest.issueNumber}`;
+        } else {
+          statusDiv.innerText = `⏳ Waiting for new...`;
+        }
+      } catch (e) {
+        statusDiv.innerText = "❌ Error fetching result";
+      }
+    }
+
+    setInterval(fetchLatestResult, 20000);
+    fetchLatestResult();
+
+    function downloadData() {
+      const blob = new Blob([JSON.stringify(dataList, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "wingo_data.json";
+      a.click();
+      URL.revokeObjectURL(url);
+    }
+  </script>
+</body>
+</html>

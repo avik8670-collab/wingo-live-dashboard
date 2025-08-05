@@ -1,0 +1,13 @@
+{
+  "name": "wingo-live-dashboard",
+  "version": "1.0.0",
+  "description": "Wingo result collector and predictor",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2",
+    "node-fetch": "^3.3.2"
+  }
+}
